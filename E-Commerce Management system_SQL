@@ -1,0 +1,363 @@
+DROP DATABASE IF EXISTS ecommerce_order_db;
+CREATE DATABASE ecommerce_order_db;
+USE ecommerce_order_db;
+
+CREATE TABLE Categories (
+    category_id INT AUTO_INCREMENT PRIMARY KEY,
+    category_name VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE Products (
+    product_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    category_id INT NULL,
+    price DECIMAL(10, 2) NOT NULL CHECK (price >= 0),
+    stock_quantity INT NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
+    added_date DATE NOT NULL DEFAULT (CURRENT_DATE),
+    CONSTRAINT fk_products_category
+        FOREIGN KEY (category_id) REFERENCES Categories(category_id)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL
+);
+
+CREATE TABLE Customers (
+    customer_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    email VARCHAR(150) NULL,
+    phone_number VARCHAR(20) NULL,
+    address TEXT NULL,
+    registration_date DATE NOT NULL DEFAULT (CURRENT_DATE)
+);
+
+CREATE TABLE Orders (
+    order_id INT AUTO_INCREMENT PRIMARY KEY,
+    customer_id INT NULL,
+    order_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    total_amount DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+    status ENUM('Pending', 'Shipped', 'Delivered', 'Cancelled') NOT NULL DEFAULT 'Pending',
+    CONSTRAINT fk_orders_customer
+        FOREIGN KEY (customer_id) REFERENCES Customers(customer_id)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL
+);
+
+CREATE TABLE Order_Items (
+    order_item_id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT NOT NULL,
+    product_id INT NOT NULL,
+    quantity INT NOT NULL CHECK (quantity > 0),
+    subtotal DECIMAL(12, 2) NOT NULL CHECK (subtotal >= 0),
+    CONSTRAINT fk_order_items_order
+        FOREIGN KEY (order_id) REFERENCES Orders(order_id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT fk_order_items_product
+        FOREIGN KEY (product_id) REFERENCES Products(product_id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+);
+
+CREATE TABLE Payments (
+    payment_id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT NOT NULL,
+    payment_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    payment_method ENUM('Credit Card', 'PayPal', 'UPI') NOT NULL,
+    payment_status ENUM('Paid', 'Pending', 'Failed') NOT NULL DEFAULT 'Pending',
+    CONSTRAINT fk_payments_order
+        FOREIGN KEY (order_id) REFERENCES Orders(order_id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+CREATE TABLE Shipping (
+    shipping_id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT NOT NULL,
+    shipping_date DATE NULL,
+    delivery_date DATE NULL,
+    shipping_status ENUM('Dispatched', 'In Transit', 'Delivered') NOT NULL DEFAULT 'Dispatched',
+    CONSTRAINT fk_shipping_order
+        FOREIGN KEY (order_id) REFERENCES Orders(order_id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+INSERT INTO Categories (category_name) VALUES
+    ('Electronics'),
+    ('Footwear'),
+    ('Books'),
+    ('Home Appliances'),
+    ('Accessories');
+
+INSERT INTO Products (name, category_id, price, stock_quantity, added_date) VALUES
+    ('Wireless Headphones', 1, 4999.00, 120, '2025-02-10'),
+    ('Gaming Laptop', 1, 78999.00, 25, '2025-03-01'),
+    ('Running Shoes', 2, 3499.00, 0, '2025-01-15'),
+    ('SQL Mastery Guide', 3, 899.00, 600, '2024-11-20'),
+    ('Air Fryer', 4, 6499.00, 45, '2025-05-12'),
+    ('Smartwatch', 1, 12999.00, 80, '2025-06-05'),
+    ('Leather Wallet', 5, 1499.00, 250, '2025-04-18'),
+    ('Unreleased Desk Lamp', 4, 2199.00, 30, '2026-01-10');
+
+INSERT INTO Customers (name, email, phone_number, address, registration_date) VALUES
+    ('  Aarav Patel  ', 'aarav.patel@example.com', '9876543210', 'Ahmedabad, GJ', '2023-04-12'),
+    ('Priya Shah', NULL, '9876543211', 'Surat, GJ', '2024-08-22'),
+    ('Rohan Mehta ', 'rohan.mehta@example.com', '9876543212', 'Mumbai, MH', '2021-11-03'),
+    ('Neha Joshi', 'neha.joshi@example.com', '9876543213', 'Pune, MH', '2025-01-19'),
+    (' Vikram Desai', NULL, '9876543214', 'Vadodara, GJ', '2022-05-30');
+
+INSERT INTO Orders (customer_id, order_date, total_amount, status) VALUES
+    (1, DATE_SUB(NOW(), INTERVAL 20 DAY), 83998.00, 'Pending'),
+    (1, DATE_SUB(NOW(), INTERVAL 45 DAY), 12999.00, 'Delivered'),
+    (1, DATE_SUB(NOW(), INTERVAL 70 DAY), 5898.00, 'Delivered'),
+    (1, DATE_SUB(NOW(), INTERVAL 95 DAY), 1499.00, 'Shipped'),
+    (2, DATE_SUB(NOW(), INTERVAL 15 DAY), 6499.00, 'Pending'),
+    (3, DATE_SUB(NOW(), INTERVAL 120 DAY), 4999.00, 'Delivered'),
+    (4, DATE_SUB(NOW(), INTERVAL 10 DAY), 899.00, 'Pending'),
+    (1, DATE_SUB(NOW(), INTERVAL 90 DAY), 3499.00, 'Cancelled');
+
+INSERT INTO Order_Items (order_id, product_id, quantity, subtotal) VALUES
+    (1, 2, 1, 78999.00),
+    (1, 1, 1, 4999.00),
+    (2, 6, 1, 12999.00),
+    (3, 1, 1, 4999.00),
+    (3, 4, 1, 899.00),
+    (4, 7, 1, 1499.00),
+    (5, 5, 1, 6499.00),
+    (6, 1, 1, 4999.00),
+    (7, 4, 1, 899.00),
+    (8, 3, 1, 3499.00);
+
+INSERT INTO Payments (order_id, payment_date, payment_method, payment_status) VALUES
+    (1, DATE_SUB(NOW(), INTERVAL 20 DAY), 'UPI', 'Paid'),
+    (2, DATE_SUB(NOW(), INTERVAL 45 DAY), 'Credit Card', 'Paid'),
+    (3, DATE_SUB(NOW(), INTERVAL 70 DAY), 'PayPal', 'Paid'),
+    (4, DATE_SUB(NOW(), INTERVAL 95 DAY), 'UPI', 'Paid'),
+    (5, DATE_SUB(NOW(), INTERVAL 15 DAY), 'UPI', 'Pending'),
+    (6, DATE_SUB(NOW(), INTERVAL 120 DAY), 'Credit Card', 'Paid'),
+    (7, DATE_SUB(NOW(), INTERVAL 10 DAY), 'UPI', 'Failed'),
+    (8, DATE_SUB(NOW(), INTERVAL 90 DAY), 'PayPal', 'Failed');
+
+INSERT INTO Shipping (order_id, shipping_date, delivery_date, shipping_status) VALUES
+    (1, DATE_SUB(CURDATE(), INTERVAL 18 DAY), NULL, 'Dispatched'),
+    (2, DATE_SUB(CURDATE(), INTERVAL 43 DAY), DATE_SUB(CURDATE(), INTERVAL 39 DAY), 'Delivered'),
+    (3, DATE_SUB(CURDATE(), INTERVAL 68 DAY), DATE_SUB(CURDATE(), INTERVAL 63 DAY), 'Delivered'),
+    (4, DATE_SUB(CURDATE(), INTERVAL 93 DAY), NULL, 'In Transit'),
+    (5, DATE_SUB(CURDATE(), INTERVAL 14 DAY), NULL, 'Dispatched'),
+    (6, DATE_SUB(CURDATE(), INTERVAL 118 DAY), DATE_SUB(CURDATE(), INTERVAL 112 DAY), 'Delivered');
+
+UPDATE Products p
+JOIN Order_Items oi ON p.product_id = oi.product_id
+SET p.stock_quantity = GREATEST(p.stock_quantity - oi.quantity, 0)
+WHERE oi.order_id = 1;
+
+DELETE FROM Orders
+WHERE status = 'Cancelled'
+  AND order_date < DATE_SUB(NOW(), INTERVAL 30 DAY);
+
+SELECT *
+FROM Orders
+WHERE order_date >= DATE_SUB(NOW(), INTERVAL 6 MONTH);
+
+SELECT product_id, name, price
+FROM Products
+ORDER BY price DESC
+LIMIT 5;
+
+SELECT c.customer_id, c.name, COUNT(o.order_id) AS total_orders
+FROM Customers c
+JOIN Orders o ON c.customer_id = o.customer_id
+GROUP BY c.customer_id, c.name
+HAVING COUNT(o.order_id) > 3;
+
+SELECT o.order_id, o.customer_id, o.order_date, o.total_amount, o.status, p.payment_status
+FROM Orders o
+JOIN Payments p ON o.order_id = p.order_id
+WHERE o.status = 'Pending'
+  AND p.payment_status = 'Paid';
+
+SELECT product_id, name, stock_quantity
+FROM Products
+WHERE NOT (stock_quantity = 0);
+
+SELECT DISTINCT c.customer_id, c.name, c.registration_date
+FROM Customers c
+LEFT JOIN Orders o
+    ON c.customer_id = o.customer_id
+   AND o.status <> 'Cancelled'
+WHERE YEAR(c.registration_date) > 2022
+   OR o.total_amount > 10000;
+
+SELECT product_id, name, price
+FROM Products
+ORDER BY price DESC;
+
+SELECT c.customer_id, c.name, COUNT(o.order_id) AS order_count
+FROM Customers c
+LEFT JOIN Orders o ON c.customer_id = o.customer_id
+GROUP BY c.customer_id, c.name
+ORDER BY order_count DESC;
+
+SELECT cat.category_id, cat.category_name, COALESCE(SUM(oi.subtotal), 0) AS category_revenue
+FROM Categories cat
+LEFT JOIN Products p ON cat.category_id = p.category_id
+LEFT JOIN Order_Items oi ON p.product_id = oi.product_id
+LEFT JOIN Orders o ON oi.order_id = o.order_id AND o.status <> 'Cancelled'
+GROUP BY cat.category_id, cat.category_name
+ORDER BY category_revenue DESC;
+
+SELECT SUM(total_amount) AS total_revenue
+FROM Orders
+WHERE status <> 'Cancelled';
+
+SELECT p.product_id, p.name, SUM(oi.quantity) AS total_units_sold
+FROM Products p
+JOIN Order_Items oi ON p.product_id = oi.product_id
+JOIN Orders o ON oi.order_id = o.order_id
+WHERE o.status <> 'Cancelled'
+GROUP BY p.product_id, p.name
+ORDER BY total_units_sold DESC
+LIMIT 1;
+
+SELECT
+    COUNT(*) AS total_orders,
+    AVG(total_amount) AS avg_order_value,
+    MIN(total_amount) AS min_order_value,
+    MAX(total_amount) AS max_order_value
+FROM Orders
+WHERE status <> 'Cancelled';
+
+SELECT p.product_id, p.name AS product_name, c.category_name, p.price
+FROM Products p
+INNER JOIN Categories c ON p.category_id = c.category_id;
+
+SELECT o.order_id, o.order_date, o.status, o.total_amount, c.customer_id, c.name AS customer_name, c.email
+FROM Orders o
+LEFT JOIN Customers c ON o.customer_id = c.customer_id;
+
+SELECT o.order_id, o.status AS order_status, s.shipping_id, s.shipping_status
+FROM Shipping s
+RIGHT JOIN Orders o ON s.order_id = o.order_id
+WHERE s.shipping_id IS NULL
+   OR s.shipping_status IS NULL;
+
+SELECT c.customer_id, c.name, o.order_id
+FROM Customers c
+LEFT JOIN Orders o ON c.customer_id = o.customer_id
+WHERE o.order_id IS NULL
+UNION
+SELECT c.customer_id, c.name, o.order_id
+FROM Customers c
+RIGHT JOIN Orders o ON c.customer_id = o.customer_id
+WHERE c.customer_id IS NULL;
+
+SELECT *
+FROM Orders
+WHERE customer_id IN (
+    SELECT customer_id
+    FROM Customers
+    WHERE YEAR(registration_date) > 2022
+);
+
+SELECT customer_id, name, total_spent
+FROM (
+    SELECT c.customer_id, c.name, COALESCE(SUM(o.total_amount), 0) AS total_spent
+    FROM Customers c
+    LEFT JOIN Orders o ON c.customer_id = o.customer_id AND o.status <> 'Cancelled'
+    GROUP BY c.customer_id, c.name
+) AS customer_totals
+ORDER BY total_spent DESC
+LIMIT 1;
+
+SELECT product_id, name
+FROM Products
+WHERE product_id NOT IN (
+    SELECT DISTINCT product_id
+    FROM Order_Items
+);
+
+SELECT
+    MONTH(order_date) AS order_month,
+    MONTHNAME(order_date) AS month_name,
+    COUNT(*) AS order_count
+FROM Orders
+GROUP BY MONTH(order_date), MONTHNAME(order_date)
+ORDER BY order_month;
+
+SELECT
+    order_id,
+    shipping_date,
+    delivery_date,
+    DATEDIFF(delivery_date, shipping_date) AS delivery_days
+FROM Shipping
+WHERE shipping_date IS NOT NULL
+  AND delivery_date IS NOT NULL;
+
+SELECT
+    order_id,
+    DATE_FORMAT(order_date, '%d-%m-%Y') AS formatted_order_date
+FROM Orders;
+
+SELECT product_id, UPPER(name) AS uppercase_name
+FROM Products;
+
+SELECT customer_id, TRIM(name) AS trimmed_name
+FROM Customers;
+
+SELECT customer_id, TRIM(name) AS name, COALESCE(NULLIF(TRIM(email), ''), 'Not Provided') AS email
+FROM Customers;
+
+SELECT
+    c.customer_id,
+    TRIM(c.name) AS customer_name,
+    COALESCE(SUM(o.total_amount), 0) AS total_spent,
+    DENSE_RANK() OVER (ORDER BY COALESCE(SUM(o.total_amount), 0) DESC) AS spending_rank
+FROM Customers c
+LEFT JOIN Orders o ON c.customer_id = o.customer_id AND o.status <> 'Cancelled'
+GROUP BY c.customer_id, c.name;
+
+WITH monthly_revenue AS (
+    SELECT
+        DATE_FORMAT(order_date, '%Y-%m') AS order_month,
+        SUM(total_amount) AS monthly_total
+    FROM Orders
+    WHERE status <> 'Cancelled'
+    GROUP BY DATE_FORMAT(order_date, '%Y-%m')
+)
+SELECT
+    order_month,
+    monthly_total,
+    SUM(monthly_total) OVER (ORDER BY order_month) AS cumulative_revenue
+FROM monthly_revenue;
+
+SELECT
+    order_id,
+    order_date,
+    COUNT(*) OVER (ORDER BY order_date, order_id) AS running_order_total
+FROM Orders;
+
+SELECT
+    c.customer_id,
+    TRIM(c.name) AS customer_name,
+    COALESCE(SUM(o.total_amount), 0) AS total_spent,
+    CASE
+        WHEN COALESCE(SUM(o.total_amount), 0) > 50000 THEN 'Gold'
+        WHEN COALESCE(SUM(o.total_amount), 0) BETWEEN 20000 AND 50000 THEN 'Silver'
+        ELSE 'Bronze'
+    END AS Loyalty_Status
+FROM Customers c
+LEFT JOIN Orders o ON c.customer_id = o.customer_id AND o.status <> 'Cancelled'
+GROUP BY c.customer_id, c.name;
+
+SELECT
+    p.product_id,
+    p.name,
+    COALESCE(SUM(oi.quantity), 0) AS units_sold,
+    CASE
+        WHEN COALESCE(SUM(oi.quantity), 0) > 500 THEN 'Best Seller'
+        WHEN COALESCE(SUM(oi.quantity), 0) BETWEEN 200 AND 500 THEN 'Popular'
+        ELSE 'Regular'
+    END AS sales_tier
+FROM Products p
+LEFT JOIN Order_Items oi ON p.product_id = oi.product_id
+LEFT JOIN Orders o ON oi.order_id = o.order_id AND o.status <> 'Cancelled'
+GROUP BY p.product_id, p.name;
